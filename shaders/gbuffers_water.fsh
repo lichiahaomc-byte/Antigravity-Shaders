@@ -21,9 +21,11 @@ void main() {
     if (col.a < 0.01 && vMatId != MAT_WATER) discard;
 
     float isWater = (vMatId == MAT_WATER) ? 1.0 : 0.0;
+    bool  isIce   = (vMatId == MAT_ICE_SNOW);
     vec2 lm = saturate(vLmCoord);
     float packedLM = pack2x8(lm.x, lm.y) + 1.0;
-    float signedLM = (isWater > 0.5) ? packedLM : -packedLM;
+    // Encoding in .b: > 0 = water, (-500..0) = glass/weather, <= -500 = translucent ice
+    float signedLM = (isWater > 0.5) ? packedLM : (isIce ? -(packedLM + 500.0) : -packedLM);
 
     outTransAlbedo = vec4(col.rgb, isWater > 0.5 ? 1.0 : col.a);
     outTransNormalData = vec4(octEncode(normalize(vNormalWorld)), signedLM, 1.0);
