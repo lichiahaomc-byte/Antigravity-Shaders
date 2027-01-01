@@ -106,9 +106,11 @@ void decodePBRMaterial(
             f0Encoded = 0.06;
             sssOrNegPorosity = -0.05;
         } else if (matId == MAT_ICE_SNOW) {
-            roughness = mix(0.48, 0.10, saturate(1.0 - luma * 0.5));
-            f0Encoded = 0.04;
-            sssOrNegPorosity = 0.65; // Strong SSS
+            // Distinguish bright powdery snow (matte) from packed_ice / blue_ice (mirror-like polished ice!)
+            bool isSnow = (luma > 0.72 && (albedoLinear.r > albedoLinear.b * 0.88));
+            roughness = isSnow ? 0.88 : 0.05;
+            f0Encoded = isSnow ? 0.02 : 0.08;
+            sssOrNegPorosity = isSnow ? 0.55 : 0.45;
         } else if (matId == MAT_FOLIAGE || matId == MAT_FOLIAGE_TOP || matId == MAT_LEAVES) {
             roughness = 0.68;
             f0Encoded = 0.04;
