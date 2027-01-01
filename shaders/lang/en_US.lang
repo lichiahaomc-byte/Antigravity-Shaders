@@ -89,6 +89,7 @@ option.TAA_SHARPEN=CAS Sharpening
 option.DOF_ENABLED=Depth of Field (DoF)
 option.DOF_STRENGTH=DoF Blur Radius
 option.LENS_FLARE=Sun Lens Flare
+option.LENS_WATER_DROPS=Lens Water Droplets (Surfacing)
 option.VIGNETTE_STRENGTH=Vignette Strength
 option.CHROMATIC_ABERRATION=Chromatic Aberration
 
