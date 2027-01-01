@@ -1,0 +1,104 @@
+# ==============================================================================
+# Antigravity Shaderpack - Simplified Chinese Localization (zh_CN.lang)
+# ==============================================================================
+
+# Profiles
+profile.LOW=低画质（流畅）
+profile.MEDIUM=中画质（均衡）
+profile.HIGH=高画质（推荐）
+profile.ULTRA=极致画质（电影级）
+
+# Menu Categories
+screen.LIGHTING=光照与阴影
+screen.ATMOSPHERE=大气、天空与体积云雾
+screen.WATER_PBR=水体与 PBR 材质
+screen.POST_PROCESSING=后期处理与色调映射
+screen.WORLD_ANIMATION=世界风动动画
+screen.PERFORMANCE=性能与远景扩展
+
+# Lighting & Shadows
+option.SHADOW_QUALITY=阴影质量与算法
+value.SHADOW_QUALITY.0=低 (快速 PCF)
+value.SHADOW_QUALITY.1=中 (柔和 PCF)
+value.SHADOW_QUALITY.2=高 (PCSS 物理软阴影)
+value.SHADOW_QUALITY.3=极致 (高精度 PCSS)
+
+option.shadowMapResolution=阴影贴图分辨率
+option.shadowDistance=阴影渲染距离
+option.sunPathRotation=太阳轨道倾角
+option.COLORED_SHADOWS=彩色玻璃阴影透射
+option.SSGI_ENABLED=屏幕空间全局光照 (SSGI)
+option.SSGI_SAMPLES=SSGI 光线采样数
+option.GTAO_ENABLED=GTAO 环境光遮蔽
+option.GTAO_SAMPLES=GTAO 采样数
+option.DYNAMIC_HANDLIGHT=动态手持光源
+option.BLOCKLIGHT_TEMP=人工光源色温 (K)
+option.SUN_INTENSITY=太阳光照强度
+option.MOON_INTENSITY=月光照明强度
+
+# Atmosphere & Volumetrics
+option.VOLUMETRIC_CLOUDS=3D 体积积云
+option.CLOUD_QUALITY=体积云采样精度
+value.CLOUD_QUALITY.0=低 (快速)
+value.CLOUD_QUALITY.1=中
+value.CLOUD_QUALITY.2=高
+value.CLOUD_QUALITY.3=极致
+
+option.CIRRUS_CLOUDS=高空卷云层
+option.CLOUD_COVERAGE=云层覆盖率
+option.CLOUD_ALTITUDE=积云基准高度
+option.VOLUMETRIC_FOG=体积雾与丁达尔光束
+option.VL_SAMPLES=体积光步进精度
+option.FOG_DENSITY=大气雾浓度
+option.STARS_ENABLED=夜空物理繁星
+option.MILKY_WAY=夜空银河带
+option.AURORA_ENABLED=夜空极光
+
+# Water & PBR
+option.LABPBR_ENABLED=LabPBR 1.3 材质支持
+option.AUTO_PBR=原版材质智能 PBR 补全
+option.POM_ENABLED=POM 视差遮蔽贴图
+option.POM_SAMPLES=POM 视差步进次数
+option.POM_DEPTH=POM 凹凸深度
+option.RAIN_PUDDLES=雨天地面湿润与积水反射
+option.SSS_ENABLED=次表面散射 (植被/冰雪)
+option.SSR_ENABLED=物体表面屏幕空间反射 (SSR)
+option.SSR_STEPS=SSR 反射步进数
+option.WATER_SSR=水面屏幕空间反射
+option.WATER_CAUSTICS=水下动态阳光焦散
+option.WATER_REFRACTION=水面折射扭曲
+option.WATER_WAVE_STRENGTH=水波起伏强度
+option.WATER_CLARITY=水体清澈度
+
+# Post-Processing
+option.TONEMAP_OPERATOR=色调映射算法
+value.TONEMAP_OPERATOR.0=AgX (电影级自然过渡)
+value.TONEMAP_OPERATOR.1=ACES Filmic
+
+option.AGX_LOOK=AgX 色彩风格
+value.AGX_LOOK.0=标准自然
+value.AGX_LOOK.1=电影高对比 (推荐)
+value.AGX_LOOK.2=暖金质感
+
+option.AUTO_EXPOSURE=物理自动曝光
+option.EXPOSURE_COMPENSATION=曝光补偿 (EV)
+option.BLOOM_ENABLED=多级物理泛光 (Bloom)
+option.BLOOM_STRENGTH=泛光强度
+option.TAA_ENABLED=TAA 时域抗锯齿
+option.TAA_SHARPEN=CAS 画面锐化
+option.DOF_ENABLED=相机景深 (DoF)
+option.DOF_STRENGTH=景深模糊强度
+option.LENS_FLARE=太阳镜头光晕
+option.VIGNETTE_STRENGTH=暗角强度
+option.CHROMATIC_ABERRATION=边缘色散
+
+# World Animation
+option.WAVING_PLANTS=草丛与作物风动
+option.WAVING_LEAVES=树叶 3D 摇曳
+option.WAVING_WATER=水面顶点波动
+option.WIND_SPEED=风速倍率
+
+# Performance & Extensions
+option.DH_SUPPORT=Distant Horizons 远景支持
+option.DH_FOG_BLEND=DH 远景雾气融合
+option.MAX_RAY_STEPS=最大光线步进数

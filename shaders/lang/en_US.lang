@@ -1,0 +1,104 @@
+# ==============================================================================
+# Antigravity Shaderpack - English Localization (en_US.lang)
+# ==============================================================================
+
+# Profiles
+profile.LOW=Low (Performance)
+profile.MEDIUM=Medium (Balanced)
+profile.HIGH=High (Recommended)
+profile.ULTRA=Ultra (Cinematic)
+
+# Menu Categories
+screen.LIGHTING=Lighting & Shadows
+screen.ATMOSPHERE=Atmosphere, Sky & Volumetrics
+screen.WATER_PBR=Water & PBR Materials
+screen.POST_PROCESSING=Post-Processing & Tonemapping
+screen.WORLD_ANIMATION=World Animation
+screen.PERFORMANCE=Performance & Extensions
+
+# Lighting & Shadows
+option.SHADOW_QUALITY=Shadow Quality
+value.SHADOW_QUALITY.0=Low (Fast PCF)
+value.SHADOW_QUALITY.1=Medium (Soft PCF)
+value.SHADOW_QUALITY.2=High (PCSS Soft Shadows)
+value.SHADOW_QUALITY.3=Ultra (High-Res PCSS)
+
+option.shadowMapResolution=Shadow Map Resolution
+option.shadowDistance=Shadow Render Distance
+option.sunPathRotation=Sun Path Angle
+option.COLORED_SHADOWS=Colored Glass Shadows
+option.SSGI_ENABLED=Screen-Space Global Illumination
+option.SSGI_SAMPLES=SSGI Ray Samples
+option.GTAO_ENABLED=GTAO Ambient Occlusion
+option.GTAO_SAMPLES=GTAO Horizon Samples
+option.DYNAMIC_HANDLIGHT=Dynamic Handheld Light
+option.BLOCKLIGHT_TEMP=Blocklight Temperature (K)
+option.SUN_INTENSITY=Sunlight Intensity
+option.MOON_INTENSITY=Moonlight Intensity
+
+# Atmosphere & Volumetrics
+option.VOLUMETRIC_CLOUDS=3D Volumetric Cumulus Clouds
+option.CLOUD_QUALITY=Cloud Raymarch Quality
+value.CLOUD_QUALITY.0=Low
+value.CLOUD_QUALITY.1=Medium
+value.CLOUD_QUALITY.2=High
+value.CLOUD_QUALITY.3=Ultra
+
+option.CIRRUS_CLOUDS=High-Altitude Cirrus Layer
+option.CLOUD_COVERAGE=Cloud Coverage
+option.CLOUD_ALTITUDE=Cumulus Base Altitude
+option.VOLUMETRIC_FOG=Volumetric Fog & Godrays
+option.VL_SAMPLES=Volumetric Raymarch Steps
+option.FOG_DENSITY=Atmospheric Fog Density
+option.STARS_ENABLED=Night Sky Stars
+option.MILKY_WAY=Milky Way Galactic Band
+option.AURORA_ENABLED=Night Sky Aurora
+
+# Water & PBR
+option.LABPBR_ENABLED=LabPBR 1.3 Material Support
+option.AUTO_PBR=Intelligent Vanilla Auto-PBR
+option.POM_ENABLED=Parallax Occlusion Mapping
+option.POM_SAMPLES=POM Raymarch Samples
+option.POM_DEPTH=POM Extrusion Depth
+option.RAIN_PUDDLES=Rain Wetness & Puddles
+option.SSS_ENABLED=Subsurface Scattering
+option.SSR_ENABLED=Surface Screen-Space Reflections
+option.SSR_STEPS=SSR Raymarch Steps
+option.WATER_SSR=Water Screen-Space Reflections
+option.WATER_CAUSTICS=Underwater Sunlight Caustics
+option.WATER_REFRACTION=Water Screen-Space Refraction
+option.WATER_WAVE_STRENGTH=Water Wave Amplitude
+option.WATER_CLARITY=Water Optical Clarity
+
+# Post-Processing
+option.TONEMAP_OPERATOR=Tonemap Operator
+value.TONEMAP_OPERATOR.0=AgX (Cinematic)
+value.TONEMAP_OPERATOR.1=ACES Filmic
+
+option.AGX_LOOK=AgX Color Look
+value.AGX_LOOK.0=Default Neutral
+value.AGX_LOOK.1=Punchy (Recommended)
+value.AGX_LOOK.2=Golden Cinema
+
+option.AUTO_EXPOSURE=Physical Auto-Exposure
+option.EXPOSURE_COMPENSATION=Exposure Compensation (EV)
+option.BLOOM_ENABLED=Multi-Scale Lens Bloom
+option.BLOOM_STRENGTH=Bloom Intensity
+option.TAA_ENABLED=Temporal Anti-Aliasing (TAA)
+option.TAA_SHARPEN=CAS Sharpening
+option.DOF_ENABLED=Depth of Field (DoF)
+option.DOF_STRENGTH=DoF Blur Radius
+option.LENS_FLARE=Sun Lens Flare
+option.VIGNETTE_STRENGTH=Vignette Strength
+option.CHROMATIC_ABERRATION=Chromatic Aberration
+
+# World Animation
+option.WAVING_PLANTS=Waving Plants & Crops
+option.WAVING_LEAVES=3D Waving Leaves
+option.WAVING_WATER=Water Vertex Waves
+option.WIND_SPEED=Wind Speed Multiplier
+
+# Performance & Extensions
+option.DH_SUPPORT=Distant Horizons LOD Support
+option.DH_FOG_BLEND=DH Horizon Fog Blend
+option.MAX_RAY_STEPS=Max Reflection Ray Steps
