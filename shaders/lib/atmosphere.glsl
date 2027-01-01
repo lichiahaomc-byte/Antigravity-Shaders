@@ -166,8 +166,9 @@ vec3 computePhysicalSky(
     // Overworld Physical Multi-Scattering Atmosphere
     vec3 rd = normalize(viewDir);
     vec3 ro = vec3(0.0, PLANET_RADIUS + 200.0, 0.0);
-    vec3 rayDir = vec3(rd.x, max(rd.y, 0.004), rd.z);
-    rayDir = normalize(rayDir);
+    // Smoothly lift grazing/below-horizon rays to 0.055 so midday horizon stays airy sky-blue (zero muddy yellow band!)
+    float safeY = max(rd.y, 0.055);
+    vec3 rayDir = normalize(vec3(rd.x, safeY, rd.z));
 
     vec2 hitAtmo = raySphereIntersect(ro, rayDir, ATMO_RADIUS);
     float rayLen = hitAtmo.y;
@@ -233,11 +234,15 @@ vec3 computePhysicalSky(
     vec3 overcastCol = mix(vec3(0.26, 0.30, 0.35), vec3(0.012, 0.015, 0.022), nightFactor) * max(skyLuma * 1.4, 0.05);
     sky = mix(sky, overcastCol, rainStrength * 0.78);
 
-    // Ground bounce below horizon
+    // Seamless misty atmospheric horizon below rd.y = 0 (matches mountain-top distance fog cleanly!)
     if (rd.y < 0.0) {
-        vec3 horizonSample = sky;
-        float below = saturate(-rd.y * 4.0);
-        sky = mix(horizonSample, horizonSample * 0.22, below);
+        float dayF = smoothstep(-0.10, 0.25, sunDir.y);
+        float duskF = smoothstep(-0.10, 0.05, sunDir.y) * smoothstep(0.25, 0.05, sunDir.y);
+        vec3 mistyHorizon = mix(vec3(0.012, 0.020, 0.042), vec3(0.38, 0.56, 0.80), dayF);
+        mistyHorizon = mix(mistyHorizon, vec3(0.55, 0.34, 0.26), duskF * 0.55);
+        mistyHorizon = mix(mistyHorizon, overcastCol, rainStrength * 0.78);
+        float below = smoothstep(0.0, -0.18, rd.y);
+        sky = mix(sky, mistyHorizon, below * 0.82);
     }
 
     if (includeCelestials && rd.y > -0.05) {
@@ -368,34 +373,55 @@ vec3 computePhysicalSky(
             float highlands = fbm3D(sphereCoord * 6.5 + vec3(5.2, 1.1, 3.9), 4);
             float craters   = fbm3D(sphereCoord * 15.0 + vec3(2.8, 7.3, 4.1), 3);
 
-            // Analytical finite-difference crater relief along the phase terminator (zero edge artifacts)
-            float e = 0.015;
-            float h0 = highlands * 0.65 + craters * 0.35;
-            float hx = fbm3D((sphereCoord + vec3(e, 0.0, 0.0)) * 6.5 + vec3(5.2, 1.1, 3.9), 3) * 0.65
-                     + fbm3D((sphereCoord + vec3(e, 0.0, 0.0)) * 15.0 + vec3(2.8, 7.3, 4.1), 2) * 0.35;
-            float hy = fbm3D((sphereCoord + vec3(0.0, e, 0.0)) * 6.5 + vec3(5.2, 1.1, 3.9), 3) * 0.65
-                     + fbm3D((sphereCoord + vec3(0.0, e, 0.0)) * 15.0 + vec3(2.8, 7.3, 4.1), 2) * 0.35;
-            vec3 litNormal = normalize(moonNormal - (mRight * (hx - h0) + mUp * (hy - h0)) * 6.5);
+            // Procedural circular lunar craters (bowl-shaped depressions + raised mountain rims)
+            vec2 cUV = localXY * 4.2;
+            float craterHeight = 0.0;
+            for (int cLayer = 0; cLayer < 2; cLayer++) {
+                float cScale = (cLayer == 0) ? 1.0 : 2.3;
+                float cAmp   = (cLayer == 0) ? 0.65 : 0.35;
+                vec2 pC = cUV * cScale + float(cLayer) * vec2(3.7, 5.1);
+                vec2 iC = floor(pC);
+                vec2 fC = fract(pC);
+                for (int cy = -1; cy <= 1; cy++) {
+                    for (int cx = -1; cx <= 1; cx++) {
+                        vec2 g = vec2(float(cx), float(cy));
+                        vec2 r = hash22(iC + g);
+                        if (r.x > 0.42) {
+                            vec2 center = g + 0.2 + 0.6 * r;
+                            float rad = mix(0.16, 0.34, fract(r.x * 9.3));
+                            float d = length(fC - center) / rad;
+                            // Bowl depression inside + subtle raised ring rim around d ~ 1.0
+                            float bowl = -smoothstep(1.0, 0.35, d) * 0.55;
+                            float rim  = exp(-pow((d - 0.96) / 0.16, 2.0)) * 0.45;
+                            craterHeight += (bowl + rim) * cAmp;
+                        }
+                    }
+                }
+            }
 
-            vec3 mariaCol    = vec3(0.24, 0.25, 0.28);
-            vec3 highlandCol = vec3(0.76, 0.77, 0.80);
-            vec3 moonAlbedo  = mix(mariaCol, highlandCol, smoothstep(0.38, 0.64, mariaMask));
-            moonAlbedo *= 0.80 + 0.32 * highlands;
-            moonAlbedo *= 0.86 + 0.22 * smoothstep(0.35, 0.72, craters);
+            // Subtle terminator relief from circular craters & mountain rings (keeps crescent arc clean!)
+            vec3 litNormal = normalize(moonNormal + (mRight * dFdx(craterHeight) + mUp * dFdy(craterHeight)) * 5.5);
+            // Clamp normal perturbation gently so the outer crescent curve never looks chewed-up
+            litNormal = normalize(mix(moonNormal, litNormal, 0.38));
 
-            // Real physical Sun illumination -> exact lunar phase!
-            float NdotL = max(dot(litNormal, sunDir), 0.0);
-            float NdotV = max(localZ, 0.05);
-            // Lommel-Seeliger lunar regolith reflectance (authentic flat-lit full moon, crisp terminator!)
-            float lommelSeeliger = NdotL / max(NdotL + NdotV * 0.65, 0.001);
-            float limbSoft = smoothstep(0.0, 0.28, localZ);
+            vec3 mariaCol    = vec3(0.44, 0.45, 0.49);
+            vec3 highlandCol = vec3(0.92, 0.91, 0.88);
+            vec3 moonAlbedo  = mix(mariaCol, highlandCol, smoothstep(0.36, 0.66, mariaMask));
+            moonAlbedo *= 0.92 + 0.12 * highlands + craterHeight * 0.08;
 
-            // Subtle Earthshine on the unlit dark side (only visible at night)
-            vec3 earthshine = vec3(0.014, 0.022, 0.042) * nightFactor * limbSoft;
+            // Real physical Sun illumination with delicate crater shadows right along the terminator!
+            float baseNdotL = dot(moonNormal, sunDir);
+            float litNdotL  = max(dot(litNormal, sunDir), 0.0);
+            float NdotV = max(localZ, 0.08);
+            float lommelSeeliger = pow(litNdotL, 0.88) / max(litNdotL + NdotV * 0.55, 0.001);
+            lommelSeeliger *= smoothstep(-0.02, 0.04, baseNdotL);
+            float limbSoft = smoothstep(0.0, 0.35, localZ);
 
-            // Warm-neutral solar reflection attenuated by atmospheric transmittance
-            // (Reddens naturally near the horizon like a real Harvest/Blood Moon!)
-            vec3 moonLit = moonAlbedo * (lommelSeeliger * vec3(1.05, 1.02, 0.98) * 1.65 * MOON_INTENSITY + earthshine);
+            // Ultra-subtle whisper of Earthshine on the unlit dark side (melts naturally into the night sky!)
+            vec3 earthshine = vec3(0.0035, 0.0055, 0.011) * nightFactor * limbSoft;
+
+            // Radiant creamy-silver sunlit crescent (catches gentle lens bloom just like real night photography!)
+            vec3 moonLit = moonAlbedo * (lommelSeeliger * vec3(1.06, 1.02, 0.94) * 3.6 * MOON_INTENSITY + earthshine);
 
             // Atmospheric transmittance naturally blends daytime Moon into the blue sky!
             sky += moonDisc * moonLit * viewTrans * clearSky;
