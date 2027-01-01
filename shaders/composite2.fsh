@@ -15,7 +15,9 @@ uniform vec3 cameraPosition;
 uniform vec3 previousCameraPosition;
 uniform float viewWidth;
 uniform float viewHeight;
+uniform float frameTime;
 uniform int frameCounter;
+uniform int isEyeInWater;
 
 in vec2 vTexCoord;
 
@@ -75,9 +77,14 @@ vec3 sampleCatmullRom(sampler2D tex, vec2 uv, vec2 texSize) {
 void main() {
     vec3 current = texture2D(colortex0, vTexCoord).rgb;
 
+    // Persistent lens wetness state stored in colortex3.a (1.0 underwater -> slowly dries over ~4.5s after surfacing!)
+    float prevWet = saturate(texture2D(colortex3, vec2(0.5)).a);
+    float dt = clamp(frameTime, 0.001, 0.1);
+    float lensWetness = (isEyeInWater == 1) ? 1.0 : max(prevWet - dt * 0.22, 0.0);
+
 #ifndef TAA_ENABLED
     outHDR = vec4(current, 1.0);
-    outHistory = vec4(current, 1.0);
+    outHistory = vec4(current, lensWetness);
     return;
 #endif
 
@@ -118,7 +125,7 @@ void main() {
     // Skip hand pixels (depth < 0.56 in clip space) or out-of-bounds reprojection
     if (closestDepth < 0.56 || prevUV.x < 0.001 || prevUV.x > 0.999 || prevUV.y < 0.001 || prevUV.y > 0.999) {
         outHDR = vec4(current, 1.0);
-        outHistory = vec4(current, 1.0);
+        outHistory = vec4(current, lensWetness);
         return;
     }
 
@@ -151,5 +158,5 @@ void main() {
     resolved = max(resolved, vec3(0.0));
 
     outHDR = vec4(resolved, 1.0);
-    outHistory = vec4(resolved, 1.0);
+    outHistory = vec4(resolved, lensWetness);
 }
