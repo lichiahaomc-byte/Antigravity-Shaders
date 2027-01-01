@@ -89,6 +89,7 @@ option.TAA_SHARPEN=CAS 画面锐化
 option.DOF_ENABLED=相机景深 (DoF)
 option.DOF_STRENGTH=景深模糊强度
 option.LENS_FLARE=太阳镜头光晕
+option.LENS_WATER_DROPS=出水镜头滑落水滴
 option.VIGNETTE_STRENGTH=暗角强度
 option.CHROMATIC_ABERRATION=边缘色散
 
