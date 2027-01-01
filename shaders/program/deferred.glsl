@@ -304,12 +304,16 @@ void main() {
     );
 
     // Subsurface Scattering (SSS) for leaves, grass, snow, ice & LabPBR SSS materials
+    // Energy-conserving (* INV_PI) with rich chlorophyll warmth so leaves & grass glow lush vibrant green!
 #ifdef SSS_ENABLED
     if (sss > 0.01) {
         float backScatter = pow(saturate(dot(viewDir, -activeLightDir)), 3.0);
-        float wrapLight = saturate((dot(geoNormal, activeLightDir) + 0.55) / 1.55);
-        vec3 sssTint = mix(albedoLinear, sqrt(max(albedoLinear, vec3(1e-4))), 0.35);
-        directLight += sssTint * lightRadiance * shadow * sss * (0.28 * wrapLight + 0.72 * backScatter) * 0.65;
+        float wrapLight = saturate((dot(geoNormal, activeLightDir) + 0.45) / 1.45);
+        bool isLeaves  = (matId == MAT_LEAVES);
+        bool isFoliage = (matId == MAT_FOLIAGE || matId == MAT_FOLIAGE_TOP || isLeaves);
+        vec3 sssTint = isFoliage ? (albedoLinear * vec3(1.18, 1.12, 0.45)) : albedoLinear;
+        float sssMult = isLeaves ? 0.62 : 0.45;
+        directLight += sssTint * INV_PI * lightRadiance * shadow * sss * (0.26 * wrapLight + 0.70 * backScatter) * sssMult;
     }
 #endif
 #endif
@@ -382,7 +386,7 @@ void main() {
     vec3 caveAmb = vec3(0.008, 0.010, 0.015) * (1.0 + nightVision * 12.0);
     float metallic = isMetallicMaterial(f0Encoded);
 
-    vec3 ambient = albedoLinear * INV_PI * (1.0 - metallic * 0.75) * (skyAmb * skyFactor * 1.15 + caveAmb) * totalAO;
+    vec3 ambient = albedoLinear * INV_PI * (1.0 - metallic * 0.75) * (skyAmb * skyFactor * 0.85 + caveAmb) * totalAO;
 
     // Metallic indirect sky reflection approximation (refined further by SSR in composite)
     if (metallic > 0.5) {
