@@ -45,10 +45,10 @@ vec3 evaluateShadows(
     float edgeFade = smoothstep(shadowDistance * 0.82, shadowDistance * 0.98, dist);
     if (edgeFade >= 0.999) return vec3(1.0);
 
-    // Normal-scaled bias in player space to prevent shadow acne without Peter Panning
+    // Tight near-field normal-scaled bias so thin blocks (like leaf litter & carpets) cast crisp micro-shadows!
     float distortApprox = clamp(dist / shadowDistance, 0.0, 1.0);
-    float biasScale = mix(0.035, 0.24, distortApprox);
-    vec3 biasedPos = playerPos + geoNormalWorld * biasScale * (1.2 - 0.5 * max(NdotL, 0.0)) + lightDirWorld * 0.02;
+    float biasScale = mix(0.016, 0.22, distortApprox);
+    vec3 biasedPos = playerPos + geoNormalWorld * biasScale * (1.15 - 0.55 * max(NdotL, 0.0)) + lightDirWorld * 0.012;
 
     vec4 shadowClip = sProjection * (sModelView * vec4(biasedPos, 1.0));
     vec3 shadowNDC = shadowClip.xyz / shadowClip.w;
