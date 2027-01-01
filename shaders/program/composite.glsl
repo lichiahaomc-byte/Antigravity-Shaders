@@ -285,15 +285,15 @@ void main() {
                     vec3 envRefl = computePhysicalSky(R, sunDir, moonDir, rainStrength, wetness, false, frameTimeCounter);
 
 #if defined(VOLUMETRIC_CLOUDS) && !defined(DIMENSION_NETHER) && !defined(DIMENSION_END)
-                    // Fast single-plane procedural cloud reflection so lake water reflects bright white puffy clouds!
-                    if (R.y > 0.03) {
-                        float tCloud = (CLOUD_ALTITUDE + 160.0 - frontWorld.y) / max(R.y, 0.03);
-                        vec2 cPos = (frontWorld.xz + R.xz * min(tCloud, 24000.0) + vec2(frameTimeCounter * 7.0, frameTimeCounter * 3.2)) * 0.00085;
-                        vec2 cWarp = vec2(valueNoise2D(cPos * 0.45 + vec2(3.1, 7.4)), valueNoise2D(cPos * 0.45 + vec2(9.2, 2.7))) - 0.5;
-                        float cCov = fbm2D(cPos * 0.62 + cWarp * 0.9, 3);
-                        float cMask = smoothstep(1.0 - CLOUD_COVERAGE * 0.88, 1.0 - CLOUD_COVERAGE * 0.88 + 0.28, cCov) * smoothstep(0.03, 0.14, R.y);
-                        vec3 cCol = (lightCol * 0.42 + skyAmb * 1.15) * mix(1.0, 0.45, rainStrength);
-                        envRefl = mix(envRefl, cCol, cMask * 0.88);
+                    // Fast single-plane procedural cloud reflection so lake water reflects bright crisp puffy clouds!
+                    if (R.y > 0.015) {
+                        float tCloud = (CLOUD_ALTITUDE + 160.0 - frontWorld.y) / max(R.y, 0.015);
+                        vec2 cPos = (frontWorld.xz + R.xz * min(tCloud, 24000.0) + vec2(frameTimeCounter * 6.5, frameTimeCounter * 2.8)) * 0.00078;
+                        vec2 cWarp = vec2(valueNoise2D(cPos * 0.42 + vec2(3.1, 7.4)), valueNoise2D(cPos * 0.42 + vec2(9.2, 2.7))) - 0.5;
+                        float cCov = fbm2D(cPos * 0.58 + cWarp * 0.85, 3);
+                        float cMask = smoothstep(1.0 - CLOUD_COVERAGE * 0.88, 1.0 - CLOUD_COVERAGE * 0.88 + 0.24, cCov) * smoothstep(0.015, 0.10, R.y);
+                        vec3 cCol = (lightCol * 0.58 + skyAmb * 1.25) * mix(1.0, 0.45, rainStrength);
+                        envRefl = mix(envRefl, cCol, cMask * 0.92);
                     }
 #endif
                     envRefl *= pow(skyLM, 1.5);
