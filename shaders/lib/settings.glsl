@@ -70,6 +70,7 @@ const float sunPathRotation         = -32.0; // [-60.0 -45.0 -32.0 -15.0 0.0 15.
 //#define DOF_ENABLED // Camera Depth of Field
 #define DOF_STRENGTH 0.5 // [0.2 0.35 0.5 0.75 1.0 1.5] Depth of Field blur radius
 #define LENS_FLARE // Subtle cinematic sun lens flare
+#define LENS_WATER_DROPS // Realistic water droplets sliding down camera lens when surfacing from water
 #define VIGNETTE_STRENGTH 0.22 // [0.0 0.10 0.22 0.35 0.50 0.70] Edge vignette darkening
 //#define CHROMATIC_ABERRATION // Subtle edge chromatic aberration
 
