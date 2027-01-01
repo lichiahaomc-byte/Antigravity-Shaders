@@ -48,11 +48,11 @@ vec3 agxLook(vec3 val) {
     vec3 lw = vec3(0.2126, 0.7152, 0.0722);
     float luma = dot(val, lw);
 #if AGX_LOOK == 1
-    // Punchy cinematic look (rich shadows, natural balanced midtones, smooth highlight rolloff)
+    // Punchy cinematic look (rich shadows, vibrant lush greens, balanced warm highlights)
     vec3 offset = vec3(0.0);
     vec3 slope  = vec3(1.0);
-    vec3 power  = vec3(1.18, 1.18, 1.18);
-    float sat   = 1.15;
+    vec3 power  = vec3(1.22, 1.22, 1.22);
+    float sat   = 1.22;
 #elif AGX_LOOK == 2
     // Golden cinema look
     vec3 offset = vec3(0.0);
