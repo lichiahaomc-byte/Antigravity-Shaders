@@ -14,7 +14,9 @@ uniform sampler2D colortex4; // Translucent albedo + alpha
 uniform sampler2D colortex5; // Translucent normal + LM + isWater
 uniform sampler2D depthtex0; // All geometry depth (including translucent)
 uniform sampler2D depthtex1; // Opaque geometry depth
+uniform sampler2D shadowtex0;
 uniform sampler2D shadowtex1;
+uniform sampler2D shadowcolor0;
 
 #ifdef DISTANT_HORIZONS
 uniform sampler2D dhDepthTex0;
@@ -134,7 +136,9 @@ void main() {
             vec3 baseN = octDecode(transNormalData.rg);
             float signedLM = transNormalData.b;
             bool isWater = signedLM > 0.0;
-            vec2 lmUnpacked = unpack2x8(max(abs(signedLM) - 1.0, 0.0));
+            bool isIce   = signedLM < -400.0;
+            float lmMag  = isIce ? (abs(signedLM) - 501.0) : (abs(signedLM) - 1.0);
+            vec2 lmUnpacked = unpack2x8(max(lmMag, 0.0));
             float blockLM = lmUnpacked.x;
             float skyLM = lmUnpacked.y;
 
@@ -175,12 +179,12 @@ void main() {
 #ifdef WATER_REFRACTION
                     if (!isDHWater) {
                         vec3 nView = mat3(gbufferModelView) * (waterN - baseN);
-                        vec2 refractOffset = nView.xy * 0.045;
+                        // Gentle underwater surface refraction (0.014) prevents harsh shoreline silhouette tearing!
+                        vec2 refractOffset = nView.xy * 0.014;
                         vec2 refractUV = clamp(vTexCoord + refractOffset, vec2(0.002), vec2(0.998));
                         float refrDepth1 = texture2D(depthtex1, refractUV).r;
-                        if (refrDepth1 > depth0) {
-                            refractedAbove = texture2D(colortex0, refractUV).rgb;
-                        }
+                        float validMask = smoothstep(depth0 - 0.0005, depth0 + 0.002, refrDepth1);
+                        refractedAbove = mix(color, texture2D(colortex0, refractUV).rgb, validMask);
                     }
 #endif
                     // Snell's Law for Water (n1 = 1.333) -> Air (n2 = 1.0)
@@ -313,7 +317,13 @@ void main() {
                             near, far
                         );
                         if (hit.hit) {
-                            reflColor = mix(envRefl, texture2D(colortex0, hit.uv).rgb, hit.edgeFade);
+                            // Reject false SSR hits on submerged underwater blocks below the water surface!
+                            float hitDepth = texture2D(depthtex1, hit.uv).r;
+                            vec3 hitView = screenToView(hit.uv, hitDepth, gbufferProjectionInverse);
+                            float hitPlayerY = (gbufferModelViewInverse * vec4(hitView, 1.0)).y;
+                            if (hitPlayerY >= frontPlayer.y - 0.12) {
+                                reflColor = mix(envRefl, texture2D(colortex0, hit.uv).rgb, hit.edgeFade);
+                            }
                         }
                     }
 #endif
@@ -342,8 +352,93 @@ void main() {
 
                     color = mix(waterBody, reflColor, saturate(F * 0.95)) + sunSpec;
                 }
+            } else if (isIce) {
+                // =============================================================
+                // Solid Crystalline Mirror Ice (frosted interior + glossy mirror SSR on top!)
+                // =============================================================
+                vec3 iceAlbedo = srgbToLinear(transAlbedo.rgb);
+                // Ensure normal faces camera
+                vec3 iceN = (dot(baseN, V) < 0.0) ? -baseN : baseN;
+
+                // Subtle frosted surface micro-variation
+                float micro = (valueNoise2D(frontWorld.xz * 4.5 + frontWorld.y * 2.1) - 0.5) * 0.025;
+                iceN = normalize(iceN + vec3(micro, 0.0, -micro));
+
+                vec3 skyAmb = computeSkyAmbient(iceN, sunDir, moonDir, rainStrength);
+                float NdotL = max(dot(iceN, activeLightDir), 0.0);
+                float NdotV = max(dot(iceN, V), 0.001);
+
+                // Full PCSS / Vogel PCF soft shadows on ice (matches terrain soft shadows seamlessly!)
+                vec3 iceShadow = vec3(1.0);
+#if !defined(DIMENSION_NETHER) && !defined(DIMENSION_END)
+                iceShadow = evaluateShadows(
+                    frontPlayer, baseN, activeLightDir, dither,
+                    shadowtex0, shadowtex1, shadowcolor0,
+                    shadowModelView, shadowProjection, float(shadowMapResolution)
+                );
+#endif
+                float iceSunVis = luminance(iceShadow);
+
+                // Solid frosted ice diffuse + balanced neutral-cool ambient in shadow (no harsh cobalt-blue shadow!)
+                vec3 iceAmb = mix(vec3(luminance(skyAmb)), skyAmb, 0.55) * 1.15;
+                vec3 litIce = iceAlbedo * (
+                    iceAmb * pow(skyLM, 1.4) +
+                    blackbodyColor(BLOCKLIGHT_TEMP) * pow(blockLM, 2.4) * 1.4 +
+                    lightCol * (NdotL * 0.85 + 0.15) * INV_PI * iceShadow
+                );
+
+                // Subtle frosted depth transmission (~22% only, so sides look solid & icy, never hollow glass!)
+                float iceDepth = (depth1 < 0.99999) ? length(backPlayer - frontPlayer) : 4.0;
+                vec3 iceTransmit = color * exp(-vec3(0.75, 0.28, 0.12) * max(iceDepth, 0.2)) * iceAlbedo * 1.15;
+                vec3 iceBody = mix(litIce, iceTransmit, 0.22);
+
+                // Mirror-like Reflection on Ice (strongest on horizontal top ice surfaces!)
+                float isTopIce = smoothstep(0.5, 0.9, abs(baseN.y));
+                float F = mix(0.08, 0.26, isTopIce) + mix(0.92, 0.74, isTopIce) * pow5(1.0 - NdotV);
+
+                vec3 R = reflect(-V, iceN);
+                vec3 envRefl = computePhysicalSky(R, sunDir, moonDir, rainStrength, wetness, false, frameTimeCounter);
+#if defined(VOLUMETRIC_CLOUDS) && !defined(DIMENSION_NETHER) && !defined(DIMENSION_END)
+                if (R.y > 0.015) {
+                    float tCloud = (CLOUD_ALTITUDE + 160.0 - frontWorld.y) / max(R.y, 0.015);
+                    vec2 cPos = (frontWorld.xz + R.xz * min(tCloud, 24000.0) + vec2(frameTimeCounter * 6.5, frameTimeCounter * 2.8)) * 0.00078;
+                    vec2 cWarp = vec2(valueNoise2D(cPos * 0.42 + vec2(3.1, 7.4)), valueNoise2D(cPos * 0.42 + vec2(9.2, 2.7))) - 0.5;
+                    float cCov = fbm2D(cPos * 0.58 + cWarp * 0.85, 3);
+                    float cMask = smoothstep(1.0 - CLOUD_COVERAGE * 0.88, 1.0 - CLOUD_COVERAGE * 0.88 + 0.24, cCov) * smoothstep(0.015, 0.10, R.y);
+                    vec3 cCol = (lightCol * 0.58 + skyAmb * 1.25) * mix(1.0, 0.45, rainStrength);
+                    envRefl = mix(envRefl, cCol, cMask * 0.90);
+                }
+#endif
+                envRefl *= pow(skyLM, 1.5);
+                vec3 reflCol = envRefl;
+
+#ifdef SSR_ENABLED
+                vec3 Rview = normalize(mat3(gbufferModelView) * R);
+                RayHit hit = traceScreenSpaceRay(
+                    frontView + normalize(mat3(gbufferModelView) * iceN) * 0.05,
+                    Rview,
+                    SSR_STEPS,
+                    dither,
+                    depthtex1,
+                    gbufferProjection,
+                    gbufferProjectionInverse,
+                    near, far
+                );
+                if (hit.hit) {
+                    reflCol = mix(envRefl, texture2D(colortex0, hit.uv).rgb, hit.edgeFade);
+                }
+#endif
+
+                // Crisp mirror sun/moon specular glint on ice
+                vec3 H = normalize(V + activeLightDir);
+                float NdotH = max(dot(iceN, H), 0.0);
+                float D = distributionGGX(NdotH, 0.014);
+                float G = geometrySmithGGX(NdotV, NdotL, 0.014);
+                vec3 iceSpec = lightCol * D * G * F * NdotL * 0.55 * pow(skyLM, 1.8) * iceSunVis;
+
+                color = mix(iceBody, reflCol, saturate(F * mix(0.45, 0.85, isTopIce))) + iceSpec;
             } else {
-                // Stained Glass, Ice, Translucent Blocks & Weather
+                // Stained Glass, Translucent Blocks & Weather
                 vec3 glassAlbedo = srgbToLinear(transAlbedo.rgb);
                 float alpha = transAlbedo.a;
                 vec3 skyAmb = computeSkyAmbient(baseN, sunDir, moonDir, rainStrength);
