@@ -12,7 +12,8 @@ vec3 computeVertexWaveOffset(vec3 worldPos, int matId, float isTopVertex, float 
 
 #ifdef WAVING_PLANTS
     if (matId == MAT_FOLIAGE || matId == MAT_FOLIAGE_TOP) {
-        float amp = (matId == MAT_FOLIAGE_TOP) ? 0.14 : (0.09 * isTopVertex);
+        // Seamless vertex welding between lower half (0.0 -> 0.08) and upper half (0.08 -> 0.14)
+        float amp = (matId == MAT_FOLIAGE_TOP) ? mix(0.08, 0.14, isTopVertex) : (0.08 * isTopVertex);
         float gust = sin(worldPos.x * 0.35 + worldPos.z * 0.25 + t * 0.7) * 0.5 + 0.5;
         float swayX = sin(t * 1.45 + worldPos.x * 1.3 + worldPos.z * 0.7) * (0.65 + 0.35 * gust);
         float swayZ = cos(t * 1.15 + worldPos.z * 1.2 + worldPos.x * 0.6) * (0.55 + 0.45 * gust);
