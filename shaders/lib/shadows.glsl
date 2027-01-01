@@ -62,7 +62,9 @@ vec3 evaluateShadows(
         return vec3(1.0);
     }
 
-    float receiverDepth = shadowUV.z - 0.00035 * distortFactor;
+    // Tiny depth epsilon (~0.02 blocks) since world-space normal bias already prevents acne ->
+    // allows 1/16-block thin blocks (leaf_litter, carpets, rails, pressure plates) to cast crisp micro-shadows!
+    float receiverDepth = shadowUV.z - 0.000018 * distortFactor;
     float phi = dither * TAU;
     float texelSize = 1.0 / sMapRes;
 
